@@ -7,9 +7,13 @@
 # Patterns use Java glob syntax. `make verify-codacy` admits only comments,
 # exclude_paths and items that name a file of CODACY_EXCLUDABLE in the Makefile.
 #
-# Declared exception: entered 2026-11-18, MEL C, ends 2026-11-28. The gate
-# fails from the day after; drop each line once the engine ships its file
-# reworked, or renew the date with a new reason.
+# Declared exception: entered 2026-12-03, MEL C, ends 2026-12-13. It renews
+# the entry of 2026-11-18, which ended 2026-11-28, because the engine has not
+# shipped the files reworked: its main branch still writes common.py at 1054
+# lines, unchanged since 2026-11-17, and the change that splits it and gives
+# the AGENTS.md rules their escape hatch is still open. The gate fails from
+# the day after; drop each line once the engine ships its file reworked, or
+# renew the date with a new reason.
 exclude_paths:
   # The standards engine writes these four files: adoption renders every
   # block of AGENTS.md, and `praetorctl compile-context --verify`, which
