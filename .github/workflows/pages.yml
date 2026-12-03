@@ -93,8 +93,9 @@ jobs:
     # whose commit is no longer the head of main. The group runs one job at
     # a time, from head check through deployment, so a commit that lands after
     # the check queues behind this job and the newest main commit deploys last.
-    # Once 100 deploys are waiting, GitHub cancels new arrivals, but a manual
-    # run on main (workflow_dispatch) deploys the current head.
+    # GitHub cancels new arrivals when 100 deploys are waiting. If the run
+    # for the current main commit was cancelled, wait until the queue has
+    # room, then dispatch this workflow on main to publish the current site.
     concurrency:
       group: pages-deploy
       queue: max

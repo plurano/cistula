@@ -467,9 +467,10 @@ def write_json_lines(  # noqa: PLR0913 - one keyword per independent setting of 
     `sys.set_int_max_str_digits(0)`, integers of any length can be read and
     written. An unsupported type raises `TypeError`. Each error leaves
     `path` as it was. Pass a sequence or another iterable of values. Passing
-    a single string, bytes value or JSON object raises `TypeError`. An append
-    cannot be made in one step. See `write_bytes_atomic` for what "in one
-    step" guarantees and for `durable` and `parents`.
+    a single `str`, `bytes`, `bytearray`, `memoryview` or `dict` raises
+    `TypeError`. An append cannot be made in one step. See
+    `write_bytes_atomic` for what "in one step" guarantees and for `durable`
+    and `parents`.
     """
     if isinstance(values, (str, bytes, bytearray, memoryview, dict)):
         message = f"write_json_lines needs an iterable of values, not one {type(values).__name__}"
