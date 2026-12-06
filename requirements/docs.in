@@ -6,5 +6,5 @@
 # build the site, so these stay out of dev.in. docs.txt is its lock, compiled
 # the same way as dev.txt by `make lock`.
 mkdocs==1.6.1
-mkdocs-material==9.8.1
+mkdocs-material==9.8.2
 pymdown-extensions==13.1
