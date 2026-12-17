@@ -299,62 +299,52 @@ def test_verify_engine_pin_refuses_a_missing_pin(tmp_path: Path, workflow: str |
     assert "no workflow declares PRAETOR_REF" in result.stderr
 
 
-HOOK_SCRIPTS = ("checkpoint.py", "common.py")
-CODACY_HELD = '# Entered 2026-11-18, MEL C, ends 2026-11-28.\nexclude_paths:\n  - "AGENTS.md"\n  - ".codex/rules.md"\n'
+CODACY_FILES = (".codacy.yml", ".codacy.yaml")
 
 
-def verify_codacy(tmp_path: Path, text: str | None, today: str) -> subprocess.CompletedProcess[str]:
-    copy = tmp_path / "work"
-    copy.mkdir()
-    if text is not None:
-        (copy / ".codacy.yml").write_text(text, encoding="utf-8")
-    return run_make(tmp_path, "verify-codacy", f"CODACY_TODAY={today}")
-
-
-def test_verify_codacy_admits_the_committed_file_on_its_last_day(tmp_path: Path) -> None:
-    with open(os.path.join(REPOSITORY, ".codacy.yml"), encoding="utf-8") as handle:
-        committed = handle.read()
-    ends = re.findall(r"MEL C, ends (\d{4}-\d{2}-\d{2})", committed)
-    assert len(ends) == 1, f".codacy.yml names {len(ends)} end dates"
-    result = verify_codacy(tmp_path, committed, ends[0])
+def test_verify_codacy_admits_a_tree_without_config_files(tmp_path: Path) -> None:
+    (tmp_path / "work").mkdir()
+    result = run_make(tmp_path, "verify-codacy")
     assert result.returncode == 0, result.stderr
+    assert "FAIL" not in result.stderr
 
 
-def test_verify_codacy_admits_a_tree_without_the_file(tmp_path: Path) -> None:
-    assert verify_codacy(tmp_path, None, "2026-11-18").returncode == 0
-
-
-def test_verify_codacy_refuses_the_day_after_the_end(tmp_path: Path) -> None:
-    result = verify_codacy(tmp_path, CODACY_HELD, "2026-11-29")
-    assert result.returncode != 0
-    assert "ended on 2026-11-28" in result.stderr
-
-
+@pytest.mark.parametrize("filename", CODACY_FILES)
 @pytest.mark.parametrize(
-    ("line", "message"),
+    "content",
     [
-        ('  - "src/cistula/process.py"\n', "excludes src/cistula/process.py, which no check"),
-        ('  - "tools/**"\n', "excludes tools/**, which no check"),
-        ("engines: {}\n", "a line other than a comment"),
+        pytest.param('exclude_paths:\n  - "AGENTS.md"\n', id="exclude-paths"),
+        pytest.param("", id="empty"),
+        pytest.param(None, id="dangling-symlink"),
     ],
 )
-def test_verify_codacy_refuses_an_exclusion_it_does_not_hold(tmp_path: Path, line: str, message: str) -> None:
-    result = verify_codacy(tmp_path, CODACY_HELD + line, "2026-11-18")
+def test_verify_codacy_refuses_a_config_file(tmp_path: Path, filename: str, content: str | None) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    config = work / filename
+    if content is None:
+        config.symlink_to(work / "missing")
+    else:
+        config.write_text(content, encoding="utf-8")
+
+    result = run_make(tmp_path, "verify-codacy")
     assert result.returncode != 0
-    assert message in result.stderr
+    assert f"FAIL: {filename} exists" in result.stderr
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        CODACY_HELD.replace("MEL C, ends 2026-11-28", "MEL C"),
-        CODACY_HELD + "# MEL C, ends 2026-11-30\n",
-    ],
-)
-def test_verify_codacy_refuses_a_file_without_one_end_date(tmp_path: Path, text: str) -> None:
-    result = verify_codacy(tmp_path, text, "2026-11-18")
+def test_verify_codacy_names_both_config_files(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    for filename in CODACY_FILES:
+        (work / filename).touch()
+
+    result = run_make(tmp_path, "verify-codacy")
     assert result.returncode != 0
-    assert "names no single end date" in result.stderr
+    for filename in CODACY_FILES:
+        assert f"FAIL: {filename} exists" in result.stderr
+
+
+HOOK_SCRIPTS = ("checkpoint.py", "common.py")
 
 
 @pytest.fixture
