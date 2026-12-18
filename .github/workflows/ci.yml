@@ -121,9 +121,9 @@ jobs:
           path: praetor-src
           persist-credentials: false
 
-      # .codacy.yml leaves the engine's hook scripts out of Codacy, so they
-      # have to equal the engine source checked out above; the build step
-      # below removes that checkout.
+      # The engine writes these hook scripts, so they have to equal the
+      # engine source checked out above. The build step below removes that
+      # checkout.
       - name: Hold the hook scripts to the pinned engine
         run: make verify-hook-scripts PRAETOR_SRC=praetor-src
 

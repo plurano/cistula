@@ -25,8 +25,9 @@ no workflow declares the pin.
 
 1. One environment per interpreter is installed from `requirements/dev.txt`.
    Every package is pinned by hash; nothing else is installed.
-2. Format, lint, types, licence headers, the exception list, the Codacy
-   exclusions and the list of supported Python versions are checked once. Then
+2. Format, lint, types, licence headers, the exception list, the absence of
+   a Codacy configuration file and the list of supported Python versions are
+   checked once. Then
    [tools/scanners.py](https://github.com/plurano/cistula/blob/main/tools/scanners.py) runs semgrep with the rules in
    [.config/semgrep/hiss.yml](https://github.com/plurano/cistula/blob/main/.config/semgrep/hiss.yml) and trivy on
    `requirements/dev.txt`, `requirements/semgrep.txt` and `requirements/docs.txt`.
@@ -115,9 +116,6 @@ its file is gone or passes the check again, and when `ruff.toml` leaves a file
 out of the lint without an entry. The three entries today are scripts the
 standards engine writes; they end when the engine ships them clean.
 
-Codacy skips the files [.codacy.yml](https://github.com/plurano/cistula/blob/main/.codacy.yml) names: the four agent
-context files and the engine's hook script `common.py`, all written by the
-standards engine. `make verify-codacy` admits only files that a check here
-holds to the engine (`praetorctl compile-context --verify` for the context
-files, `make verify-hook-scripts` in CI for the script), and it fails from the
-day after the end date the file names, ten days after the entry.
+`make verify-codacy` fails when `.codacy.yml` or `.codacy.yaml` exists. Fix a
+Codacy finding in the engine when the engine writes the affected file, and here
+otherwise.
