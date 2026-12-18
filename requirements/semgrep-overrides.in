@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@proton.me>
+# SPDX-License-Identifier: EUPL-1.2
+#
+# semgrep pins mcp==1.29.0; the security fixes are in 1.30.0. The bound stays
+# below 2 because semgrep imports mcp.server.fastmcp, which 2.x removed.
+# Delete this file and run `make lock` once semgrep itself allows a fixed mcp.
+mcp>=1.30.0,<2

@@ -121,14 +121,16 @@ $(ENV)/.locked: requirements/dev.txt $(if $(realpath $(ENV)/bin/python),,interpr
 		--only-binary=:all: -r requirements/dev.txt
 	touch '$@'
 
-# semgrep's environment, from its own lock in the same way.
+# semgrep's environment, from its own lock in the same way. --no-deps installs
+# the lock as it is: pip would otherwise refuse the mcp release that
+# requirements/semgrep-overrides.in puts in place of semgrep's own pin.
 semgrep-environment: $(SEMGREP_ENV)/.locked
 $(SEMGREP_ENV)/.locked: requirements/semgrep.txt $(if $(realpath $(SEMGREP_ENV)/bin/python),,interpreter-gone)
 	@command -v '$(PYTHON)' >/dev/null 2>&1 || { printf '%s\n' "interpreter $(PYTHON) not found; PATH searched: $$PATH" >&2; exit 1; }
 	rm -rf '$(SEMGREP_ENV)'
 	'$(PYTHON)' -m venv '$(SEMGREP_ENV)'
 	'$(SEMGREP_ENV)/bin/python' -m pip install --disable-pip-version-check --require-hashes \
-		--only-binary=:all: -r requirements/semgrep.txt
+		--no-deps --only-binary=:all: -r requirements/semgrep.txt
 	touch '$@'
 
 # Checks that read the source and do not depend on the interpreter running the
@@ -221,13 +223,15 @@ verify-python: environment
 # Regenerates the locks from requirements/*.in. A release younger than three
 # days is not eligible. The age is written as a duration, so the command in
 # the lock header, which Renovate replays to recompile a lock, stays valid.
+# An override file requirements/<lock>-overrides.in is applied when it exists.
 # The documentation site builds on one interpreter, the one
 # .github/workflows/pages.yml sets up, and pymdown-extensions needs 3.11.5
 # or newer, so docs.txt is compiled for that interpreter.
 lock:
 	cd requirements && for lock in dev semgrep; do \
+		override=; if [ -f $$lock-overrides.in ]; then override=--override=$$lock-overrides.in; fi; \
 		uv pip compile --universal --generate-hashes --python-version=3.11 \
-			--exclude-newer=P3D \
+			--exclude-newer=P3D $$override \
 			$$lock.in --output-file=$$lock.txt || exit 1; \
 	done
 	cd requirements && uv pip compile --universal --generate-hashes --python-version=3.14 \

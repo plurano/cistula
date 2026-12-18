@@ -48,8 +48,10 @@ no workflow declares the pin.
 `make verify` runs steps 1 to 5 and needs no engine.
 
 `make lock` regenerates `requirements/dev.txt` from `requirements/dev.in`
-and `requirements/semgrep.txt` from `requirements/semgrep.in`. It also
-compiles `requirements/docs.in` into `requirements/docs.txt` for Python 3.14.
+and `requirements/semgrep.txt` from `requirements/semgrep.in`, with the
+bound in `requirements/semgrep-overrides.in` in place of the mcp version
+semgrep pins. It also compiles `requirements/docs.in` into
+`requirements/docs.txt` for Python 3.14.
 A release younger than three days is not eligible. semgrep has its own
 environment under `.venv/semgrep`, so its dependencies never pin those of
 the tests.
