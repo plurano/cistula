@@ -3,5 +3,10 @@
 #
 # semgrep pins mcp==1.29.0; the security fixes are in 1.30.0. The bound stays
 # below 2 because semgrep imports mcp.server.fastmcp, which 2.x removed.
-# Delete this file and run `make lock` once semgrep itself allows a fixed mcp.
+#
+# semgrep allows only wcmatch 8.x; the security fixes are in 11.2 and 13.0.
+#
+# Delete a line once semgrep itself allows the fixed release, and the file when
+# no line is left; then run `make lock`.
 mcp>=1.30.0,<2
+wcmatch>=13.0,<14
