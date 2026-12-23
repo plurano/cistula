@@ -50,7 +50,7 @@ no workflow declares the pin.
 `make lock` regenerates `requirements/dev.txt` from `requirements/dev.in`
 and `requirements/semgrep.txt` from `requirements/semgrep.in`, with the
 bounds in `requirements/semgrep-overrides.in` in place of the mcp and wcmatch
-versions semgrep pins. It also compiles `requirements/docs.in` into
+versions semgrep allows. It also compiles `requirements/docs.in` into
 `requirements/docs.txt` for Python 3.14.
 A release younger than three days is not eligible. semgrep has its own
 environment under `.venv/semgrep`, so its dependencies never pin those of
