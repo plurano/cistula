@@ -122,8 +122,8 @@ $(ENV)/.locked: requirements/dev.txt $(if $(realpath $(ENV)/bin/python),,interpr
 	touch '$@'
 
 # semgrep's environment, from its own lock in the same way. --no-deps installs
-# the lock as it is: pip would otherwise refuse the mcp release that
-# requirements/semgrep-overrides.in puts in place of semgrep's own pin.
+# the lock as it is: pip would otherwise refuse the mcp and wcmatch releases
+# that requirements/semgrep-overrides.in puts in place of semgrep's bounds.
 semgrep-environment: $(SEMGREP_ENV)/.locked
 $(SEMGREP_ENV)/.locked: requirements/semgrep.txt $(if $(realpath $(SEMGREP_ENV)/bin/python),,interpreter-gone)
 	@command -v '$(PYTHON)' >/dev/null 2>&1 || { printf '%s\n' "interpreter $(PYTHON) not found; PATH searched: $$PATH" >&2; exit 1; }
