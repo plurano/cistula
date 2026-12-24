@@ -166,4 +166,4 @@ jobs:
     permissions:
       contents: write
     # yamllint disable-line rule:line-length
-    uses: plurano/horistes/.github/workflows/draft-release.yml@24e8fe0c9cd21858b34253f96318996bb56d22e5  # main
+    uses: plurano/horistes/.github/workflows/draft-release.yml@8c779ac7339904f4c1909b7c98d53a698a643941  # main
