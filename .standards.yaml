@@ -35,6 +35,7 @@ agent_clients:
 overrides:
   branch_protection:
     review_mode: single_maintainer
+    merge_queue: true
 register:
   sources:
     expected: 13
