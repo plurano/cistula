@@ -51,7 +51,7 @@ no workflow declares the pin.
 and `requirements/semgrep.txt` from `requirements/semgrep.in`, with the
 bounds in `requirements/semgrep-overrides.in` in place of the mcp and wcmatch
 versions semgrep allows. It also compiles `requirements/docs.in` into
-`requirements/docs.txt` for Python 3.14.
+`requirements/docs.txt` for Python 3.15.
 A release younger than three days is not eligible. semgrep has its own
 environment under `.venv/semgrep`, so its dependencies never pin those of
 the tests.

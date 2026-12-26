@@ -234,7 +234,7 @@ lock:
 			--exclude-newer=P3D $$override \
 			$$lock.in --output-file=$$lock.txt || exit 1; \
 	done
-	cd requirements && uv pip compile --universal --generate-hashes --python-version=3.14 \
+	cd requirements && uv pip compile --universal --generate-hashes --python-version=3.15 \
 		--exclude-newer=P3D \
 		docs.in --output-file=docs.txt
 

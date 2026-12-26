@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,18 @@ WORKFLOW_LIST = (
 )
 
 
+def pages_interpreter() -> str:
+    """Return the one interpreter the Pages workflow sets up, so that an update of it needs no change here."""
+    with open(os.path.join(REPOSITORY, check.PAGES_WORKFLOW), encoding="utf-8") as handle:
+        (version,) = re.findall(r'^          python-version: "(3\.\d+)"$', handle.read(), re.MULTILINE)
+    return str(version)
+
+
+PAGES = pages_interpreter()
+PAGES_LINE = f'          python-version: "{PAGES}"\n'
+PAGES_LOCK = f"--python-version={PAGES}"
+
+
 @pytest.fixture
 def copy(tmp_path: Path) -> str:
     """Return a directory that holds this repository's own eight files."""
@@ -70,24 +83,23 @@ def test_copy_of_this_repository_passes(copy: str) -> None:
 
 def test_a_new_pages_interpreter_names_both_docs_lock_places(copy: str) -> None:
     """A Pages interpreter change identifies both documentation locks."""
-    change(copy, check.PAGES_WORKFLOW, 'python-version: "3.14"', 'python-version: "3.13"')
+    change(copy, check.PAGES_WORKFLOW, PAGES_LINE, PAGES_LINE.replace(PAGES, "3.13"))
 
     assert [text.split(":")[0] for text in check.problems(copy)] == [check.MAKEFILE, check.DOCS_LOCK]
 
 
 def test_a_pages_workflow_without_an_interpreter_fails(copy: str) -> None:
     """A Pages workflow that sets up no Python interpreter is refused."""
-    change(copy, check.PAGES_WORKFLOW, '          python-version: "3.14"\n', "")
-    change(copy, check.MAKEFILE, " --python-version=3.14", "")
-    change(copy, check.DOCS_LOCK, " --python-version=3.14", "")
+    change(copy, check.PAGES_WORKFLOW, PAGES_LINE, "")
+    change(copy, check.MAKEFILE, f" {PAGES_LOCK}", "")
+    change(copy, check.DOCS_LOCK, f" {PAGES_LOCK}", "")
 
     assert [text.split(":")[0] for text in check.problems(copy)] == [check.PAGES_WORKFLOW]
 
 
 def test_a_pages_workflow_with_two_interpreters_fails(copy: str) -> None:
     """A Pages workflow that sets up more than one Python interpreter is refused."""
-    line = '          python-version: "3.14"\n'
-    change(copy, check.PAGES_WORKFLOW, line, line + line)
+    change(copy, check.PAGES_WORKFLOW, PAGES_LINE, PAGES_LINE + PAGES_LINE)
 
     assert check.problems(copy)[0].split(":")[0] == check.PAGES_WORKFLOW
 
@@ -95,19 +107,13 @@ def test_a_pages_workflow_with_two_interpreters_fails(copy: str) -> None:
 @pytest.mark.parametrize(
     "replacement",
     [
-        (
-            "      - name: Print the version\n"
-            "        run: |\n"
-            "          cat <<'EOF'\n"
-            '          python-version: "3.14"\n'
-            "          EOF\n"
-        ),
-        '        env:\n          python-version: "3.14"\n',
-        '      - uses: example/another-action@v1\n        with:\n          python-version: "3.14"\n',
+        (f"      - name: Print the version\n        run: |\n          cat <<'EOF'\n{PAGES_LINE}          EOF\n"),
+        f"        env:\n{PAGES_LINE}",
+        f"      - uses: example/another-action@v1\n        with:\n{PAGES_LINE}",
     ],
 )
 def test_pages_version_must_be_an_input_to_setup_python(copy: str, replacement: str) -> None:
-    change(copy, check.PAGES_WORKFLOW, '        with:\n          python-version: "3.14"\n', replacement)
+    change(copy, check.PAGES_WORKFLOW, f"        with:\n{PAGES_LINE}", replacement)
     expected = f"{check.PAGES_WORKFLOW}: python-version: names [], has to name 'exactly one version'"
     assert expected in check.problems(copy)
 
@@ -138,19 +144,19 @@ def test_pages_version_must_be_an_input_to_setup_python(copy: str, replacement: 
         (check.MAKEFILE, " --python-version=3.11", "", "Makefile: --python-version of the lock"),
         (
             check.MAKEFILE,
-            "--python-version=3.14",
+            PAGES_LOCK,
             "--python-version=3.13",
             "Makefile: --python-version of the docs lock",
         ),
         (
             check.MAKEFILE,
-            "--python-version=3.14",
+            PAGES_LOCK,
             "--python-version=3.11",
             "Makefile: --python-version of the docs lock",
         ),
-        (check.MAKEFILE, " --python-version=3.14", "", "Makefile: --python-version of the docs lock"),
-        (check.DOCS_LOCK, "--python-version=3.14", "--python-version=3.13", "requirements/docs.txt: --python-version"),
-        (check.DOCS_LOCK, " --python-version=3.14", "", "requirements/docs.txt: --python-version"),
+        (check.MAKEFILE, f" {PAGES_LOCK}", "", "Makefile: --python-version of the docs lock"),
+        (check.DOCS_LOCK, PAGES_LOCK, "--python-version=3.13", "requirements/docs.txt: --python-version"),
+        (check.DOCS_LOCK, f" {PAGES_LOCK}", "", "requirements/docs.txt: --python-version"),
         (check.LOCK, "--python-version=3.11", "--python-version=3.12", "requirements/dev.txt: --python-version"),
         (check.LOCK, " --python-version=3.11", "", "requirements/dev.txt: --python-version"),
         (check.WORKFLOW, "            3.11\n            3.12\n", "            3.12\n", "ci.yml: python-version"),
@@ -265,7 +271,7 @@ def test_script_passes_on_a_copy_and_names_the_versions(copy: str) -> None:
     assert (done.returncode, done.stderr) == (0, "")
     assert done.stdout == (
         "PASS: metadata, lint, type check, package lock, gate and CI all name Python 3.11, 3.12, 3.13, 3.14, 3.15;"
-        " the documentation lock names the Pages interpreter 3.14.\n"
+        f" the documentation lock names the Pages interpreter {PAGES}.\n"
     )
 
 
