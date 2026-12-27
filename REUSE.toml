@@ -69,3 +69,10 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Lusoris <lusoris@proton.me>"
 SPDX-License-Identifier = "EUPL-1.2"
+
+# Responsive README artwork from the Plurano design system.
+[[annotations]]
+path = ["docs/assets/readme.png", "docs/assets/readme-phone.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
+SPDX-License-Identifier = "EUPL-1.2"
