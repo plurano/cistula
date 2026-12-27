@@ -76,7 +76,7 @@ things make it so:
 - **No compression.** Both files store their members uncompressed
   ([setup.cfg](https://github.com/plurano/cistula/blob/main/setup.cfg) for the wheel). zlib and zlib-ng give different
   bytes for the same input, and interpreters are built with either. The price
-  is size: about 348 kB and 73 kB instead of 71 kB and 25 kB.
+  is size: about 348 kB and 73 kB instead of 79 kB and 25 kB.
   [tools/check_package_size.py](https://github.com/plurano/cistula/blob/main/tools/check_package_size.py) measures the
   four sizes in the gate (`make verify-package-size`) and fails when a figure
   in this sentence is off by more than a tenth.
