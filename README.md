@@ -5,8 +5,8 @@
 <div align="center">
 
   <picture>
-    <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
-    <img src="docs/assets/readme.png" width="100%" alt="Cistula, a wooden toolbox with a brass latch">
+    <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/plurano/cistula/main/docs/assets/readme-phone.png">
+    <img src="https://raw.githubusercontent.com/plurano/cistula/main/docs/assets/readme.png" width="100%" alt="Cistula, a wooden toolbox with a brass latch">
   </picture>
 
 </div>
