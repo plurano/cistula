@@ -54,8 +54,26 @@ flowchart TD
 | Module | What it does |
 | --- | --- |
 | `process` | `run` starts a command under a time limit the caller must state. `child_env` builds the environment for such a child. |
-| `files` | `read_json` and `loads_json` refuse a repeated key and a number JSON does not have. `read_json_lines` and `loads_json_lines` read JSON Lines with the same checks and name the line of a bad row. `write_json_lines` replaces a JSON Lines file in one step. `write_bytes_atomic`, `write_text_atomic` and `write_json` replace a file in one step. `open_bytes_atomic`, `open_text_atomic` and `staged_path` do that for content written in a `with` block. Files that can be made again (caches, per-item results) take `durable=False`; everything else keeps the default, which costs milliseconds per file (see [Guarantees](guarantees.md)). |
+| `files` | `read_json` and `loads_json` refuse a repeated key and a number JSON does not have. `write_bytes_atomic`, `write_text_atomic` and `write_json` replace a file in one step. `open_bytes_atomic`, `open_text_atomic` and `staged_path` do that for content written in a `with` block. Files that can be made again (caches, per-item results) take `durable=False`; everything else keeps the default, which costs milliseconds per file (see [Guarantees](guarantees.md)). |
 | `digest` | `sha256_file`, `sha256_bytes` and `sha256_text`. |
+
+**JSON Lines (unreleased)**
+
+PyPI 0.1.0 handles single JSON documents. For JSON Lines, run these
+commands from a clean checkout of the main branch with Python 3.11–3.15.
+A separate environment keeps the development wheel apart from the PyPI
+release, which shares its version number.
+
+```sh
+make package PYTHON=python3
+python3 -m venv .venv/preview
+.venv/preview/bin/python -m pip install --no-index --no-deps dist/*.whl
+.venv/preview/bin/python -c 'from cistula import read_json_lines'
+```
+
+`read_json_lines` and `loads_json_lines` report the first invalid row with
+its line number in `JsonLineError`. `write_json_lines` replaces the file
+atomically.
 
 ## Pages
 

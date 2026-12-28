@@ -16,7 +16,10 @@ import runpy
 import shutil
 import subprocess
 import textwrap
+from html.parser import HTMLParser
 from typing import TYPE_CHECKING
+
+import pytest
 
 from cistula import open_text_atomic, read_json, staged_path
 from tool_loader import REPOSITORY
@@ -24,13 +27,68 @@ from tool_loader import REPOSITORY
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
-
 FENCE = "```"
+RAW_MAIN = "https://raw.githubusercontent.com/plurano/cistula/main/"
+BANNER = ("docs/assets/readme-phone.png", "docs/assets/readme.png")
 # The pages whose Python blocks a reader copies, in the order they are read.
 PAGES = ("README.md", os.path.join("docs", "guarantees.md"))
 # The first example runs git; without it the test fails, it is not skipped.
 GIT = shutil.which("git")
+
+
+class BannerParser(HTMLParser):
+    """Read the source and fallback of the first picture, ignoring other images."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.images: list[tuple[str, str | None]] = []
+        self.in_picture = False
+        self.finished = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "picture" and not self.finished:
+            self.in_picture = True
+        elif self.in_picture and tag in {"source", "img"}:
+            url = dict(attrs).get("srcset" if tag == "source" else "src")
+            self.images.append((tag, url))
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "picture":
+            self.in_picture = False
+            self.finished = True
+
+
+def assert_banner(text: str, root: str) -> None:
+    parser = BannerParser()
+    parser.feed(text)
+    parser.close()
+    phone, fallback = BANNER
+    assert parser.images == [("source", RAW_MAIN + phone), ("img", RAW_MAIN + fallback)], "incorrect PyPI banner URLs"
+    for path in BANNER:
+        assert os.path.isfile(os.path.join(root, path)), f"missing banner file {path}"
+
+
+def test_readme_banner_has_absolute_urls_for_existing_files() -> None:
+    with open(os.path.join(REPOSITORY, PAGES[0]), encoding="utf-8") as file:
+        assert_banner(file.read(), REPOSITORY)
+
+
+@pytest.mark.parametrize("path", BANNER)
+def test_banner_rejects_relative_or_missing_images(path: str, tmp_path: Path) -> None:
+    phone, fallback = BANNER
+    source = f'<source srcset="{RAW_MAIN}{phone}">'
+    image = f'<img src="{RAW_MAIN}{fallback}">'
+    picture = f"<picture>{source}{image}</picture>"
+    with pytest.raises(AssertionError, match="incorrect PyPI banner URLs"):
+        assert_banner(picture.replace(RAW_MAIN + path, path), REPOSITORY)
+    with pytest.raises(AssertionError, match="incorrect PyPI banner URLs"):
+        assert_banner(picture.replace(source if path == phone else image, ""), REPOSITORY)
+
+    other = tmp_path / (fallback if path == phone else phone)
+    other.parent.mkdir(parents=True)
+    other.touch()
+    with pytest.raises(AssertionError, match="missing banner file"):
+        assert_banner(picture, str(tmp_path))
 
 
 def python_blocks() -> list[str]:
@@ -134,3 +192,14 @@ def test_the_second_example_writes_rows_in_a_block_and_a_file_by_name(
     assert [json.loads(row) for row in rows] == records
     assert (tmp_path / "table.parquet").read_bytes() == b"PAR1 table PAR1"
     assert sorted(os.listdir(tmp_path)) == ["example.py", "rows.jsonl", "table.parquet"]
+
+
+@pytest.mark.parametrize("page", ["README.md", os.path.join("docs", "index.md")])
+def test_json_lines_are_separate_from_the_published_api(page: str) -> None:
+    """Readers installing 0.1.0 must be able to distinguish source-only helpers."""
+    with open(os.path.join(REPOSITORY, page), encoding="utf-8") as file:
+        published, marker, development = file.read().partition("**JSON Lines (unreleased)**")
+    assert marker
+    for name in ("read_json_lines", "loads_json_lines", "write_json_lines", "JsonLineError"):
+        assert name not in published
+        assert name in development
