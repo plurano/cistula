@@ -192,3 +192,14 @@ def test_the_second_example_writes_rows_in_a_block_and_a_file_by_name(
     assert [json.loads(row) for row in rows] == records
     assert (tmp_path / "table.parquet").read_bytes() == b"PAR1 table PAR1"
     assert sorted(os.listdir(tmp_path)) == ["example.py", "rows.jsonl", "table.parquet"]
+
+
+@pytest.mark.parametrize("page", ["README.md", os.path.join("docs", "index.md")])
+def test_json_lines_are_separate_from_the_published_api(page: str) -> None:
+    """Readers installing 0.1.0 must be able to distinguish source-only helpers."""
+    with open(os.path.join(REPOSITORY, page), encoding="utf-8") as file:
+        published, marker, development = file.read().partition("**JSON Lines (unreleased)**")
+    assert marker
+    for name in ("read_json_lines", "loads_json_lines", "write_json_lines", "JsonLineError"):
+        assert name not in published
+        assert name in development

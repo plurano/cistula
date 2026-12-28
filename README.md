@@ -76,14 +76,21 @@ library, and loads or calls no network modules.
 | Module | What it provides |
 | --- | --- |
 | `cistula.process` | `run` executes an argument sequence (never a shell) in its own process group under a required positive `timeout`. On expiry it sends `SIGTERM` to the group, then `SIGKILL` if the child still runs or any process holds an output pipe open after `kill_after` seconds (default `2.0`). `child_env` builds a filtered environment dictionary without changing `os.environ`. |
-| `cistula.files` | `read_json` and `loads_json` reject duplicate object keys (`DuplicateKeyError`), byte-order marks, `NaN`, `Infinity`, and overflowing floating-point literals (`ValueError`). `read_json_lines` and `loads_json_lines` apply the same checks per row and raise `JsonLineError` with the 1-based line number. `write_bytes_atomic`, `write_text_atomic`, `write_json`, and `write_json_lines` write a temporary file beside the target, flush to disk, rename in one step, and flush the directory (`durable=True` by default; pass `durable=False` for regenerable caches, or `parents=True` to create missing directories). `open_bytes_atomic`, `open_text_atomic`, and `staged_path` provide the same atomic replace in a `with` block. |
+| `cistula.files` | `read_json` and `loads_json` reject duplicate object keys (`DuplicateKeyError`), byte-order marks, `NaN`, `Infinity`, and overflowing floating-point literals (`ValueError`). `write_bytes_atomic`, `write_text_atomic`, and `write_json` write a temporary file beside the target, flush to disk, rename in one step, and flush the directory (`durable=True` by default; pass `durable=False` for regenerable caches, or `parents=True` to create missing directories). `open_bytes_atomic`, `open_text_atomic`, and `staged_path` provide the same atomic replace in a `with` block. |
 | `cistula.digest` | `sha256_file` (streamed in chunks), `sha256_bytes`, and `sha256_text` (UTF-8) return lowercase hexadecimal SHA-256 digests. |
 
 Every public name in `process`, `files`, and `digest`—including error classes
 (`ProcessError`, `CommandNotStartedError`, `CommandNotFoundError`,
-`CommandFailedError`, `CommandTimeoutError`, `DuplicateKeyError`,
-`JsonLineError`), `Result`, and `JsonValue`—is also re-exported at the top level
+`CommandFailedError`, `CommandTimeoutError`, `DuplicateKeyError`), `Result`, and `JsonValue`—is also re-exported at the top level
 of `cistula`.
+
+**JSON Lines (unreleased)**
+
+The PyPI release (0.1.0) handles single JSON documents. To process one
+document per line, build a wheel from the main branch with `make package`.
+`read_json_lines` and `loads_json_lines` report the first invalid row with
+its line number in `JsonLineError`. `write_json_lines` replaces the file
+atomically.
 
 <details>
 <summary>Module flow diagram and test discipline</summary>
