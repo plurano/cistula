@@ -59,8 +59,18 @@ flowchart TD
 
 **JSON Lines (unreleased)**
 
-The PyPI release (0.1.0) handles single JSON documents. To process one
-document per line, build a wheel from the main branch with `make package`.
+PyPI 0.1.0 handles single JSON documents. For JSON Lines, run these
+commands from a clean checkout of the main branch with Python 3.11–3.15.
+A separate environment keeps the development wheel apart from the PyPI
+release, which shares its version number.
+
+```sh
+make package PYTHON=python3
+python3 -m venv .venv/preview
+.venv/preview/bin/python -m pip install --no-index --no-deps dist/*.whl
+.venv/preview/bin/python -c 'from cistula import read_json_lines'
+```
+
 `read_json_lines` and `loads_json_lines` report the first invalid row with
 its line number in `JsonLineError`. `write_json_lines` replaces the file
 atomically.
