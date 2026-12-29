@@ -43,7 +43,7 @@ SCAN_SECONDS = 600
 FETCH_SECONDS = 600
 
 TRIVY_DB_REPOSITORY = "ghcr.io/aquasecurity/trivy-db"
-TRIVY_DB_DIGEST = "sha256:ef6d6d21b0d510a7bc42dfc9f0508226368542cb484a5f4032027ceac76bffb1"
+TRIVY_DB_DIGEST = "sha256:f66a830f28dce43de903221ef730bb5cfb4b861e39d6e941c9b7b178f025a61e"
 
 # The pip analyzer reads only files named requirements.txt by default; the
 # locks of this repository have other names.
