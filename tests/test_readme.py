@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from cistula import open_text_atomic, read_json, staged_path
+from cistula import child_env, open_text_atomic, read_json, run, staged_path
 from tool_loader import REPOSITORY
 
 if TYPE_CHECKING:
@@ -34,6 +34,15 @@ BANNER = ("docs/assets/readme-phone.png", "docs/assets/readme.png")
 PAGES = ("README.md", os.path.join("docs", "guarantees.md"))
 # The first example runs git; without it the test fails, it is not skipped.
 GIT = shutil.which("git")
+SH = shutil.which("sh")
+# Run only this reviewed setup. A changed README must match it before a shell starts.
+DEMO_SETUP = r"""demo=$(mktemp -d) && cd "$demo" &&
+git init -q &&
+git -c user.name=Example -c user.email=example@example.org \
+  commit -q --no-gpg-sign --allow-empty -m "First build" &&
+printf '{}\n' > record.json &&
+printf 'sample build\n' > artifact.bin
+"""
 
 
 class BannerParser(HTMLParser):
@@ -120,14 +129,21 @@ def run_block(block: str, directory: Path, names: dict[str, object] | None = Non
     runpy.run_path(str(path), init_globals=names, run_name="__main__")
 
 
+def git_environment(config: str = os.devnull) -> dict[str, str]:
+    """Keep inherited Git settings and repository paths out of the examples."""
+    return child_env(
+        drop=["GIT_*"],
+        overrides={"GIT_CONFIG_GLOBAL": config, "GIT_CONFIG_NOSYSTEM": "1"},
+    )
+
+
 def git(directory: Path, *arguments: str) -> str:
     # No configuration of the host: no signing, no hooks, a fixed identity.
     assert GIT is not None, "git is not on PATH"
-    environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     done = subprocess.run(
         [GIT, "-c", "user.name=Test", "-c", "user.email=test@example.org", *arguments],
         cwd=directory,
-        env=environment,
+        env=git_environment(),
         capture_output=True,
         text=True,
         timeout=60,
@@ -144,6 +160,27 @@ def test_the_pages_hold_the_examples_this_file_runs() -> None:
     assert len(blocks) == 2
     assert blocks[0].startswith("from cistula import ")
     assert blocks[1].startswith("with open_text_atomic(")
+
+
+@pytest.mark.skipif(SH is None, reason="the README setup needs a POSIX shell")
+def test_demo_works_with_signing_enabled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A throwaway example must never request the reader's signing key."""
+    with open(os.path.join(REPOSITORY, "README.md"), encoding="utf-8") as file:
+        example = file.read().split("### Quick example", 1)[1]
+    setup = example.split(f"{FENCE}sh\n", 1)[1].split(FENCE, 1)[0]
+    assert setup == DEMO_SETUP
+    # A caller such as a Git hook can export the location of another repository.
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "unrelated.git"))
+    config = tmp_path / "gitconfig"
+    config.write_text("[commit]\n\tgpgSign = true\n[gpg]\n\tprogram = missing-demo-signer\n", encoding="utf-8")
+    env = git_environment(str(config))
+    env["TMPDIR"] = str(tmp_path)
+    assert SH is not None
+    run([SH, "-e"], input=DEMO_SETUP, cwd=tmp_path, env=env, timeout=30, check=True)
+    (artifact,) = tmp_path.glob("*/artifact.bin")
+    assert artifact.read_bytes() == b"sample build\n"
+    assert read_json(artifact.parent / "record.json") == {}
+    assert git(artifact.parent, "rev-parse", "HEAD")
 
 
 def test_the_first_example_records_the_commit_and_the_digest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
