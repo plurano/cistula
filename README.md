@@ -20,6 +20,10 @@ read strict JSON, replace files atomically, and compute SHA-256 digests.
 [![Python](https://img.shields.io/pypi/pyversions/cistula?style=for-the-badge&logo=python&logoColor=white&labelColor=111a35&color=06b6d4&label=Python)](https://pypi.org/project/cistula/)
 [![Verification gate](https://img.shields.io/github/actions/workflow/status/plurano/cistula/ci.yml?branch=main&event=push&style=for-the-badge&labelColor=111a35&label=Verification%20gate)](https://github.com/plurano/cistula/actions/workflows/ci.yml)
 
+[Read the guide](https://plurano.github.io/cistula/) ·
+[Check the guarantees](https://plurano.github.io/cistula/guarantees/) ·
+[See platform limits](https://plurano.github.io/cistula/limits/)
+
 ## Get started
 
 ### Install
@@ -32,9 +36,20 @@ pip install cistula
 
 ### Quick example
 
-Import helpers directly from `cistula`. Run this in a Git repository with at
-least one commit, a `record.json` file holding a JSON object, and a file named
-`artifact.bin`:
+Record the current Git commit and the SHA-256 digest of a build artifact in
+`record.json`. To try it without touching your project files, start in a
+temporary directory.
+
+```sh
+demo=$(mktemp -d) && cd "$demo" &&
+git init -q &&
+git -c user.name=Example -c user.email=example@example.org \
+  commit -q --allow-empty -m "First build" &&
+printf '{}\n' > record.json &&
+printf 'sample build\n' > artifact.bin
+```
+
+Run this Python code in the same directory.
 
 ```python
 from cistula import read_json, run, sha256_file, write_json
