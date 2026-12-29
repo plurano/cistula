@@ -38,13 +38,13 @@ pip install cistula
 
 Record the current Git commit and the SHA-256 digest of a build artifact in
 `record.json`. To try it without touching your project files, start in a
-temporary directory.
+temporary directory. Only the empty example commit is unsigned.
 
 ```sh
 demo=$(mktemp -d) && cd "$demo" &&
 git init -q &&
 git -c user.name=Example -c user.email=example@example.org \
-  commit -q --allow-empty -m "First build" &&
+  commit -q --no-gpg-sign --allow-empty -m "First build" &&
 printf '{}\n' > record.json &&
 printf 'sample build\n' > artifact.bin
 ```

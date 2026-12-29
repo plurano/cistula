@@ -34,6 +34,7 @@ BANNER = ("docs/assets/readme-phone.png", "docs/assets/readme.png")
 PAGES = ("README.md", os.path.join("docs", "guarantees.md"))
 # The first example runs git; without it the test fails, it is not skipped.
 GIT = shutil.which("git")
+SH = shutil.which("sh")
 
 
 class BannerParser(HTMLParser):
@@ -144,6 +145,24 @@ def test_the_pages_hold_the_examples_this_file_runs() -> None:
     assert len(blocks) == 2
     assert blocks[0].startswith("from cistula import ")
     assert blocks[1].startswith("with open_text_atomic(")
+
+
+@pytest.mark.skipif(SH is None, reason="the README setup needs a POSIX shell")
+def test_demo_works_with_signing_enabled(tmp_path: Path) -> None:
+    """A throwaway example must never request the reader's signing key."""
+    with open(os.path.join(REPOSITORY, "README.md"), encoding="utf-8") as file:
+        example = file.read().split("### Quick example", 1)[1]
+    setup = example.split(f"{FENCE}sh\n", 1)[1].split(FENCE, 1)[0]
+    config = tmp_path / "gitconfig"
+    config.write_text("[commit]\n\tgpgSign = true\n[gpg]\n\tprogram = missing-demo-signer\n", encoding="utf-8")
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=str(config), GIT_CONFIG_NOSYSTEM="1", TMPDIR=str(tmp_path))
+    assert SH is not None
+    subprocess.run([SH, "-ec", setup], cwd=tmp_path, env=env, timeout=30, check=True)
+    (artifact,) = tmp_path.glob("*/artifact.bin")
+    assert artifact.read_bytes() == b"sample build\n"
+    assert read_json(artifact.parent / "record.json") == {}
+    assert git(artifact.parent, "rev-parse", "HEAD")
 
 
 def test_the_first_example_records_the_commit_and_the_digest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
