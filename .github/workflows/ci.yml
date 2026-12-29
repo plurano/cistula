@@ -65,6 +65,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The shared preset lets a lock refresh skip the release age wait. That
+      # holds only while every lock command leaves out releases younger than
+      # three days, so this step fails when a lock header has no such cutoff.
+      - name: Check the release cutoff of the lock files
+        uses: plurano/horistes/actions/lock-cutoff@3abb8d5f819850c32cff1da0fc0a03c2c00203d2 # feat/lock-cutoff-preset
+
       # Secret scan of every commit (HISS-12; the security:high facet declares
       # gitleaks). The binary is the release file pinned by version and
       # checksum. A repository holding one token generated here must make
