@@ -76,7 +76,7 @@ make package          # prints the SHA-256 of dist/*.whl
 Pin that wheel file and digest in `requirements.txt`:
 
 ```text
-cistula @ file:///path/to/dist/cistula-0.1.0-py3-none-any.whl --hash=sha256:<hash printed by make package>
+cistula @ file:///path/to/dist/cistula-0.2.0-py3-none-any.whl --hash=sha256:<hash printed by make package>
 ```
 
 Install the pinned wheel with `pip install --require-hashes -r requirements.txt`.
@@ -99,23 +99,21 @@ Every public name in `process`, `files`, and `digest`—including error classes
 `CommandFailedError`, `CommandTimeoutError`, `DuplicateKeyError`), `Result`, and `JsonValue`—is also re-exported at the top level
 of `cistula`.
 
-**JSON Lines (unreleased)**
+### JSON Lines
 
-PyPI 0.1.0 handles single JSON documents. For JSON Lines, run these
-commands from a clean checkout of the main branch with Python 3.11–3.15.
-A separate environment keeps the development wheel apart from the PyPI
-release, which shares its version number.
+Cistula 0.2.0 adds helpers for files with one JSON document per line.
+This example replaces `jobs.jsonl` atomically and reads the two jobs back.
 
-```sh
-make package PYTHON=python3
-python3 -m venv .venv/preview
-.venv/preview/bin/python -m pip install --no-index --no-deps dist/*.whl
-.venv/preview/bin/python -c 'from cistula import read_json_lines'
+```python
+from cistula import read_json_lines, write_json_lines
+
+jobs = [{"job": 1}, {"job": 2}]
+write_json_lines("jobs.jsonl", jobs)
+assert read_json_lines("jobs.jsonl") == jobs
 ```
 
-`read_json_lines` and `loads_json_lines` report the first invalid row with
-its line number in `JsonLineError`. `write_json_lines` replaces the file
-atomically.
+Use `loads_json_lines` for text already in memory. Both readers skip blank
+lines and raise `JsonLineError` with the line number of the first invalid row.
 
 <details>
 <summary>Module flow diagram and test discipline</summary>
