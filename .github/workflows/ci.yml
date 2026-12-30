@@ -65,6 +65,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The shared preset lets a pip-compile lock refresh skip the release age
+      # wait. That is safe only while each of those locks leaves out releases
+      # younger than three days. This step reads the locks that the pip-compile
+      # patterns in renovate.json name, and fails when one has no such cutoff.
+      - name: Check the release cutoff of the lock files
+        uses: plurano/horistes/actions/lock-cutoff@b32d8de2a71ed488d9da33795a71d48dfde69747 # v0.2.0
+
       # Secret scan of every commit (HISS-12; the security:high facet declares
       # gitleaks). The binary is the release file pinned by version and
       # checksum. A repository holding one token generated here must make
