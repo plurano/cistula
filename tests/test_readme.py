@@ -153,13 +153,14 @@ def git(directory: Path, *arguments: str) -> str:
 
 
 def test_the_pages_hold_the_examples_this_file_runs() -> None:
-    """The pages contain the two expected Python examples in order."""
+    """The pages contain the three expected Python examples in order."""
     # A new example fails here until a test below runs it.
     blocks = python_blocks()
 
-    assert len(blocks) == 2
+    assert len(blocks) == 3
     assert blocks[0].startswith("from cistula import ")
-    assert blocks[1].startswith("with open_text_atomic(")
+    assert blocks[1].startswith("from cistula import read_json_lines, write_json_lines")
+    assert blocks[2].startswith("with open_text_atomic(")
 
 
 @pytest.mark.skipif(SH is None, reason="the README setup needs a POSIX shell")
@@ -209,7 +210,7 @@ class Frame:
             file.write(b"PAR1 table PAR1")
 
 
-def test_the_second_example_writes_rows_in_a_block_and_a_file_by_name(
+def test_the_guarantees_example_writes_rows_in_a_block_and_a_file_by_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The block is a fragment: it uses names the surrounding code defines.
@@ -223,7 +224,7 @@ def test_the_second_example_writes_rows_in_a_block_and_a_file_by_name(
     }
     monkeypatch.chdir(tmp_path)
 
-    run_block(python_blocks()[1], tmp_path, names)
+    run_block(python_blocks()[2], tmp_path, names)
 
     rows = (tmp_path / "rows.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(row) for row in rows] == records
@@ -232,11 +233,17 @@ def test_the_second_example_writes_rows_in_a_block_and_a_file_by_name(
 
 
 @pytest.mark.parametrize("page", ["README.md", os.path.join("docs", "index.md")])
-def test_json_lines_are_separate_from_the_published_api(page: str) -> None:
-    """Readers installing 0.1.0 must be able to distinguish source-only helpers."""
+def test_json_lines_example_uses_the_installed_package(
+    page: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both entry points show the same runnable example and minimum version."""
     with open(os.path.join(REPOSITORY, page), encoding="utf-8") as file:
-        published, marker, development = file.read().partition("**JSON Lines (unreleased)**")
-    assert marker
-    for name in ("read_json_lines", "loads_json_lines", "write_json_lines", "JsonLineError"):
-        assert name not in published
-        assert name in development
+        text = file.read()
+    assert "JSON Lines (unreleased)" not in text
+    assert "Cistula 0.2.0" in text
+    block = python_blocks()[1]
+    assert f"{FENCE}python\n{block}{FENCE}" in text
+    monkeypatch.chdir(tmp_path)
+    run_block(block, tmp_path)
+    rows = (tmp_path / "jobs.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(row) for row in rows] == [{"job": 1}, {"job": 2}]

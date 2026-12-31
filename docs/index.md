@@ -57,23 +57,21 @@ flowchart TD
 | `files` | `read_json` and `loads_json` refuse a repeated key and a number JSON does not have. `write_bytes_atomic`, `write_text_atomic` and `write_json` replace a file in one step. `open_bytes_atomic`, `open_text_atomic` and `staged_path` do that for content written in a `with` block. Files that can be made again (caches, per-item results) take `durable=False`; everything else keeps the default, which costs milliseconds per file (see [Guarantees](guarantees.md)). |
 | `digest` | `sha256_file`, `sha256_bytes` and `sha256_text`. |
 
-**JSON Lines (unreleased)**
+### JSON Lines
 
-PyPI 0.1.0 handles single JSON documents. For JSON Lines, run these
-commands from a clean checkout of the main branch with Python 3.11–3.15.
-A separate environment keeps the development wheel apart from the PyPI
-release, which shares its version number.
+Cistula 0.2.0 adds helpers for files with one JSON document per line.
+This example replaces `jobs.jsonl` atomically and reads the two jobs back.
 
-```sh
-make package PYTHON=python3
-python3 -m venv .venv/preview
-.venv/preview/bin/python -m pip install --no-index --no-deps dist/*.whl
-.venv/preview/bin/python -c 'from cistula import read_json_lines'
+```python
+from cistula import read_json_lines, write_json_lines
+
+jobs = [{"job": 1}, {"job": 2}]
+write_json_lines("jobs.jsonl", jobs)
+assert read_json_lines("jobs.jsonl") == jobs
 ```
 
-`read_json_lines` and `loads_json_lines` report the first invalid row with
-its line number in `JsonLineError`. `write_json_lines` replaces the file
-atomically.
+Use `loads_json_lines` for text already in memory. Both readers skip blank
+lines and raise `JsonLineError` with the line number of the first invalid row.
 
 ## Pages
 
