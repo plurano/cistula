@@ -16,6 +16,7 @@ import runpy
 import shutil
 import subprocess
 import textwrap
+import tomllib
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
@@ -255,3 +256,12 @@ def test_home_page_example_rejects_duplicate_keys(tmp_path: Path, capsys: pytest
     """The first example shows exactly what happens to a repeated setting."""
     run_block(python_blocks()[3], tmp_path)
     assert capsys.readouterr().out == "Duplicate port setting\n"
+
+
+def test_home_page_links_to_the_runtime_dependencies() -> None:
+    """Readers can verify the standard-library claim against the package metadata."""
+    with open(os.path.join(REPOSITORY, PAGES[2]), encoding="utf-8") as page:
+        url = "https://github.com/plurano/cistula/blob/main/pyproject.toml"
+        assert f"[Python standard library]({url})" in page.read()
+    with open(os.path.join(REPOSITORY, "pyproject.toml"), "rb") as manifest:
+        assert tomllib.load(manifest)["project"]["dependencies"] == []

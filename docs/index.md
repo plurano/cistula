@@ -6,7 +6,8 @@ SPDX-License-Identifier: EUPL-1.2
 # Cistula
 
 Run commands with a timeout, reject ambiguous JSON and replace files
-atomically. Cistula uses only the Python standard library.
+atomically. Cistula uses only the
+[Python standard library](https://github.com/plurano/cistula/blob/main/pyproject.toml).
 
 [Package on PyPI](https://pypi.org/project/cistula/) ·
 [Release files](https://github.com/plurano/cistula/releases/latest) ·
