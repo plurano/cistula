@@ -48,7 +48,6 @@ theme:
         name: Switch to dark mode
   features:
     - navigation.instant
-    - navigation.tracking
     - navigation.sections
     - navigation.top
     - search.suggest
