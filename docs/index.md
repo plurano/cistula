@@ -5,24 +5,46 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Cistula
 
-Shared Python helpers of the Plurano framework family: one tested
-implementation of the helpers that every repository used to repeat.
+Run commands with a timeout, reject ambiguous JSON and replace files
+atomically. Cistula uses only the
+[Python standard library](https://github.com/plurano/cistula/blob/main/pyproject.toml).
 
-Cistula (pronounced KIS-tu-la) is Latin for a small chest: the case that held
-a craftsman's or a scribe's small tools. The word is the diminutive of *cista*,
-from Greek *kiste*. The repository, the distribution and the import package
-all carry the name `cistula`.
+[Package on PyPI](https://pypi.org/project/cistula/) ·
+[Release files](https://github.com/plurano/cistula/releases/latest) ·
+[Platform limits](limits.md)
 
-- Uses the standard library only, and no function contacts a network.
-- `run` has no default time limit and sends the whole process group `SIGTERM`
-  when it expires, then `SIGKILL` while the child runs or its output pipes stay
-  open.
-- `read_json` refuses repeated keys and `NaN` / `Infinity`.
-- The writers replace a file in one step and are durable by default.
-- The same commit builds the same package bytes on every host and every
-  supported interpreter.
-- Every public function has positive, negative and boundary tests, with 100 %
-  branch coverage required.
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/readme-phone.png">
+  <img src="assets/readme.png" width="100%" alt="A wooden toolbox with a brass latch">
+</picture>
+
+## Install
+
+On Linux with Python 3.11 or newer, run this in a virtual environment.
+
+```sh
+python -m pip install cistula
+```
+
+## Catch a duplicate setting
+
+A configuration file lists two ports. Which one should the server use?
+By default, Cistula rejects the document so you can fix it before startup.
+
+```python
+from cistula import DuplicateKeyError, loads_json
+
+try:
+    loads_json('{"port": 8000, "port": 9000}')
+except DuplicateKeyError:
+    print("Duplicate port setting")
+```
+
+The example prints `Duplicate port setting`. Use `read_json` for the same
+check on a file. See [Guarantees](guarantees.md) for how Cistula handles
+timeouts and interrupted writes.
+
+## Choose a helper
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'ui-sans-serif, Segoe UI, Helvetica, Arial, sans-serif', 'fontSize': '15px', 'primaryColor': '#111a35', 'primaryTextColor': '#e2e8f0', 'primaryBorderColor': '#3b82f6', 'lineColor': '#3b82f6', 'edgeLabelBackground': '#111a35', 'tertiaryColor': '#0b1020'}}}%%
@@ -59,7 +81,9 @@ flowchart TD
 
 ### JSON Lines
 
-Cistula 0.2.0 adds helpers for files with one JSON document per line.
+This example requires Cistula 0.2.0 or later. Check your installed version
+with `python -m pip show cistula`. Version 0.1.0 supports the duplicate-key
+example above, but has no JSON Lines helpers.
 This example replaces `jobs.jsonl` atomically and reads the two jobs back.
 
 ```python
@@ -73,7 +97,7 @@ assert read_json_lines("jobs.jsonl") == jobs
 Use `loads_json_lines` for text already in memory. Both readers skip blank
 lines and raise `JsonLineError` with the line number of the first invalid row.
 
-## Pages
+## Further reading
 
 - [Guarantees](guarantees.md)
 - [Limits](limits.md)
@@ -81,5 +105,9 @@ lines and raise `JsonLineError` with the line number of the first invalid row.
 - [Development](development.md)
 - [Architectural Decision Records](adr/README.md)
 
-Install steps are in the
-[repository README](https://github.com/plurano/cistula#get-started).
+## The name
+
+Cistula (pronounced KIS-tu-la) is Latin for a small chest: the case that held
+a craftsman's or a scribe's small tools. The word is the diminutive of *cista*,
+from Greek *kiste*. The repository, the distribution and the import package
+all carry the name `cistula`.

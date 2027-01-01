@@ -16,6 +16,7 @@ import runpy
 import shutil
 import subprocess
 import textwrap
+import tomllib
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
@@ -31,7 +32,7 @@ FENCE = "```"
 RAW_MAIN = "https://raw.githubusercontent.com/plurano/cistula/main/"
 BANNER = ("docs/assets/readme-phone.png", "docs/assets/readme.png")
 # The pages whose Python blocks a reader copies, in the order they are read.
-PAGES = ("README.md", os.path.join("docs", "guarantees.md"))
+PAGES = ("README.md", os.path.join("docs", "guarantees.md"), os.path.join("docs", "index.md"))
 # The first example runs git; without it the test fails, it is not skipped.
 GIT = shutil.which("git")
 SH = shutil.which("sh")
@@ -153,14 +154,16 @@ def git(directory: Path, *arguments: str) -> str:
 
 
 def test_the_pages_hold_the_examples_this_file_runs() -> None:
-    """The pages contain the three expected Python examples in order."""
+    """The pages contain the five expected Python examples in order."""
     # A new example fails here until a test below runs it.
     blocks = python_blocks()
 
-    assert len(blocks) == 3
+    assert len(blocks) == 5
     assert blocks[0].startswith("from cistula import ")
     assert blocks[1].startswith("from cistula import read_json_lines, write_json_lines")
     assert blocks[2].startswith("with open_text_atomic(")
+    assert blocks[3].startswith("from cistula import DuplicateKeyError, loads_json")
+    assert blocks[4] == blocks[1]
 
 
 @pytest.mark.skipif(SH is None, reason="the README setup needs a POSIX shell")
@@ -247,3 +250,18 @@ def test_json_lines_example_uses_the_installed_package(
     run_block(block, tmp_path)
     rows = (tmp_path / "jobs.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(row) for row in rows] == [{"job": 1}, {"job": 2}]
+
+
+def test_home_page_example_rejects_duplicate_keys(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The first example shows exactly what happens to a repeated setting."""
+    run_block(python_blocks()[3], tmp_path)
+    assert capsys.readouterr().out == "Duplicate port setting\n"
+
+
+def test_home_page_links_to_the_runtime_dependencies() -> None:
+    """Readers can verify the standard-library claim against the package metadata."""
+    with open(os.path.join(REPOSITORY, PAGES[2]), encoding="utf-8") as page:
+        url = "https://github.com/plurano/cistula/blob/main/pyproject.toml"
+        assert f"[Python standard library]({url})" in page.read()
+    with open(os.path.join(REPOSITORY, "pyproject.toml"), "rb") as manifest:
+        assert tomllib.load(manifest)["project"]["dependencies"] == []

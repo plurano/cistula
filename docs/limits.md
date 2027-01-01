@@ -25,8 +25,8 @@ SPDX-License-Identifier: EUPL-1.2
   block, the old file is whole, but the temporary file
   `.<name>.<16 hex digits>.tmp` stays in the directory. The temporary file of
   `staged_path` has the suffix of the target after `.tmp`.
-- `staged_path` cannot refuse a file that is neither empty nor complete: a
-  producer that wrote a part and still holds the rest gets that part
-  published
-  (`test_staged_path_cannot_see_what_a_producer_still_holds_in_a_file_that_is_not_empty`).
+- Close the output file before leaving `staged_path`. If the writer still
+  holds data in a buffer, readers can see a
+  [partial file](https://github.com/plurano/cistula/blob/d7ba16ce90e8fc82619ed25c5bc799372d3876b6/tests/test_files.py#L1955-L1970)
+  even when the file is nonempty.
 - Python 3.11 or newer.
